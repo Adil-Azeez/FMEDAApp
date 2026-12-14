@@ -397,7 +397,7 @@ def test_diagnostic_and_history_exports(tmp_path, qapp):
     ProjectService.save_project_atomically(p, str(tmp_path / "p.json"), comment="Exported comment")
     xlsx = tmp_path / "export.xlsx"
     assert ExportService.export_to_excel(p, str(xlsx), include_history=True)
-    book = openpyxl.load_workbook(xlsx)
+    book = openpyxl.load_workbook(xlsx, data_only=True)
     overview = book["Overview"]
     label_cells = [cell for row in overview for cell in row if cell.value == "λDiagGesamt (FIT)"]
     assert len(label_cells) == 1
@@ -410,7 +410,7 @@ def test_diagnostic_and_history_exports(tmp_path, qapp):
     assert book["Change Details"].cell(2, 8).alignment.wrap_text
     book.close()
     assert ExportService.export_to_excel(p, str(xlsx), include_history=False)
-    book = openpyxl.load_workbook(xlsx)
+    book = openpyxl.load_workbook(xlsx, data_only=True)
     assert "Change History" not in book.sheetnames and "Change Details" not in book.sheetnames
     book.close()
     captured = []

@@ -74,14 +74,14 @@ class TestExportService(unittest.TestCase):
             self.assertTrue(os.path.exists(file_path))
             
             # Verify worksheets in saved workbook
-            wb = openpyxl.load_workbook(file_path)
+            wb = openpyxl.load_workbook(file_path, data_only=True)
             self.assertIn("Overview", wb.sheetnames)
             self.assertIn("Power Supply", wb.sheetnames)
             self.assertIn("Change History", wb.sheetnames)
             
             # Verify column count in FMEDA sheet (37 columns)
             ws_fg = wb["Power Supply"]
-            self.assertEqual(ws_fg.max_column, 49)
+            self.assertEqual(sum(not ws_fg.column_dimensions[c.column_letter].hidden for c in ws_fg[1]), 49)
             self.assertEqual(ws_fg.cell(row=1, column=1).value, "Component ID / Designator")
             
             # Verify values
@@ -104,7 +104,7 @@ class TestExportService(unittest.TestCase):
             )
             self.assertTrue(success)
             
-            wb = openpyxl.load_workbook(file_path)
+            wb = openpyxl.load_workbook(file_path, data_only=True)
             self.assertIn("Overview", wb.sheetnames)
             self.assertNotIn("Power Supply", wb.sheetnames)
             self.assertNotIn("Change History", wb.sheetnames)
@@ -112,7 +112,7 @@ class TestExportService(unittest.TestCase):
             
             ws_fmeda = wb["FMEDA Workspace"]
             # 1 extra column for "Functional Group" at the beginning -> 38 columns
-            self.assertEqual(ws_fmeda.max_column, 50)
+            self.assertEqual(sum(not ws_fmeda.column_dimensions[c.column_letter].hidden for c in ws_fmeda[1]), 50)
             self.assertEqual(ws_fmeda.cell(row=1, column=1).value, "Functional Group")
             self.assertEqual(ws_fmeda.cell(row=2, column=1).value, "Power Supply")
             self.assertEqual(ws_fmeda.cell(row=2, column=2).value, "R101")

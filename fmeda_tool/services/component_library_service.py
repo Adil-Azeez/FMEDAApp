@@ -6,18 +6,61 @@ multi-tier resolution, project snapshotting, and display-name management.
 import re
 import uuid
 import logging
+import sqlite3
+from contextlib import closing
 from typing import Optional, List, Dict, Any, Tuple
 from datetime import datetime
 from pathlib import Path
 from fmeda_tool.paths import projects_directory
 
-from fmeda_tool.db.database import get_db_connection, ensure_database_ready
+from fmeda_tool.db.database import get_db_connection, get_database_path, ensure_database_ready
 
 logger = logging.getLogger(__name__)
 
 
 class ComponentLibraryService:
     """Service providing query, resolution, and administrative management for the SQLite component library."""
+
+    @staticmethod
+    def lookup_item_number(record_id, failure_rate_id, label):
+        """Read the handbook item displayed in the Failure Rate database view."""
+        if not get_database_path().is_file():
+            return None
+        try:
+            with closing(get_db_connection()) as conn:
+                if record_id or failure_rate_id:
+                    rows = conn.execute("""
+                        SELECT item_no FROM components
+                        WHERE id = ? OR failure_rate_id COLLATE NOCASE IN (?, ?)
+                    """, (record_id, record_id, failure_rate_id)).fetchall()
+                    if rows or failure_rate_id:
+                        return rows[0]["item_no"] if len(rows) == 1 else None
+                    # Some older BOM mappings used the library shortcut as their key.
+                    label = record_id
+
+                def named(name):
+                    return conn.execute("""
+                        SELECT id, item_no FROM components WHERE status = 'active' AND
+                            (display_name = ? COLLATE NOCASE OR failure_rate_id = ? COLLATE NOCASE
+                             OR id IN (SELECT component_id FROM component_aliases WHERE alias = ? COLLATE NOCASE))
+                        LIMIT 2
+                    """, (name, name, name)).fetchall()
+
+                rows = named(label)
+                if not rows:
+                    match = re.fullmatch(r"(.+?)e?p\d+", label, flags=re.IGNORECASE)
+                    if match:
+                        base = match.group(1)
+                        rows = named(base + "e") or named(base)
+                if not rows:
+                    rows = conn.execute("""
+                        SELECT item_no FROM components WHERE status = 'active'
+                        AND component_type = ? COLLATE NOCASE LIMIT 2
+                    """, (label,)).fetchall()
+                return rows[0]["item_no"] if len(rows) == 1 else None
+        except sqlite3.OperationalError:
+            logger.warning("Failure-rate item number lookup unavailable", exc_info=True)
+            return None
     
     @staticmethod
     def is_test_name(name: Optional[str]) -> bool:

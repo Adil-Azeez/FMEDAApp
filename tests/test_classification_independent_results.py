@@ -155,7 +155,7 @@ def test_independent_matrix_excel_and_undefined_values(tmp_path, qtbot):
     qtbot.waitUntil(lambda: table.horizontalScrollBar().maximum() > 0)
     book_path = tmp_path / 'independent.xlsx'
     assert ExportService.export_to_excel(p, str(book_path))
-    book = openpyxl.load_workbook(book_path)
+    book = openpyxl.load_workbook(book_path, data_only=True)
     sheet = book['Overview']
     title = next(c for row in sheet for c in row if c.value == 'Calculated Safety Metrics by Functional Group')
     header = title.row + 2

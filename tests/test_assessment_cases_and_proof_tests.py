@@ -179,11 +179,13 @@ def test_compatible_remap_retains_all_cases():
 
 def test_excel_case_traceability_catalog_and_proof_values(tmp_path):
     p, c = fixture()
+    p.diagnostic_measures[0].display_id = "DM-PRIVATE-1"
+    p.diagnostic_measures[0].verification_method = "Bench test"
     a, b = split(c)
     b.notes = 'Second case'
     path = tmp_path / 'cases.xlsx'
     assert ExportService.export_to_excel(p, str(path))
-    wb = openpyxl.load_workbook(path)
+    wb = openpyxl.load_workbook(path, data_only=True)
     try:
         sheet = wb['Group']
         headers = [cell.value for cell in sheet[1]]
@@ -197,7 +199,9 @@ def test_excel_case_traceability_catalog_and_proof_values(tmp_path):
         assert sum(row['lambda (FIT)'] for row in rows) == 100
         assert rows[0]['Diagnostic Measure Test'] == 'Test_ID_1'
         assert rows[0]['Diagnostic Measure Description'] == 'Circuit analysis'
-        assert rows[0]['Diagnostic Measure ID'] is None
+        assert 'Diagnostic Measure ID' not in headers
+        assert rows[0]['Verification Method'] == 'Bench test'
+        assert 'DM-PRIVATE-1' not in rows[0].values()
         assert rows[0]['Source Link'] == DEFAULT_SOURCE_LINK
         assert rows[0]['lambda_duPTCA (FIT)'] == 6
         assert rows[0]['PTCA %'] == .5

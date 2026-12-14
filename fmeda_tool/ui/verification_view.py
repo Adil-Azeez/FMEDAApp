@@ -247,6 +247,10 @@ class VerificationView(QWidget):
         table_lbl.setFont(QFont("Arial", 12, QFont.Weight.Bold))
         scope_header_lay.addWidget(table_lbl)
         scope_header_lay.addStretch()
+        from fmeda_tool.ui.dialogs.reference_verification_dialog import ReferenceVerificationDialog
+        self.reference_btn = QPushButton("Reference Verification")
+        self.reference_btn.clicked.connect(lambda: ReferenceVerificationDialog.select_workbook(self.project, self))
+        scope_header_lay.addWidget(self.reference_btn)
         self.layout.addLayout(scope_header_lay)
         
         # Scope Selector Box
@@ -324,6 +328,7 @@ class VerificationView(QWidget):
         self.reverify_btn.setStyleSheet("background-color: #6c757d; color: white; padding: 6px 12px; border-radius: 4px; font-weight: bold;")
         self.reverify_btn.clicked.connect(self._on_reverify)
         self.header_frame.right_layout.addWidget(self.reverify_btn)
+
         
     def _create_navigation_bar(self, parent_layout):
         nav_frame = QFrame()
